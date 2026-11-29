@@ -222,7 +222,7 @@ export default function Analytics() {
           </>
         ) : (
           <p className="text-sm text-slate-400">
-            Analysis calls the ML service for each student. Click to run.
+            Compares each student&apos;s skills with their career target. Click to run.
           </p>
         )}
       </div>
