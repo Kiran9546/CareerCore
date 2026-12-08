@@ -6,6 +6,7 @@ import connectDB from "./config/db.js";
 import { checkProductionEnv } from "./config/env.js";
 import { startCronJobs, stopCronJobs } from "./jobs/cronTasks.js";
 import { startDeliveryWorker, stopDeliveryWorker } from "./jobs/deliveryWorker.js";
+import { startMlKeepAlive, stopMlKeepAlive } from "./services/mlClient.js";
 import app from "./app.js";
 
 // Load .env before anything reads process.env
@@ -67,6 +68,7 @@ const startServer = async () => {
 
   startCronJobs();
   startDeliveryWorker();
+  startMlKeepAlive();
 
   // Graceful shutdown: stop taking new connections, let in-flight requests
   // finish, then close the database. Deploys and autoscaling send SIGTERM;
@@ -77,6 +79,7 @@ const startServer = async () => {
     closing = true;
     console.log(`${signal} received: shutting down`);
     stopCronJobs();
+    stopMlKeepAlive();
     // Started now, awaited before the database closes: in-flight email and
     // WhatsApp sends finish and are recorded (bounded by the force timer).
     const deliveries = stopDeliveryWorker().catch(() => {});

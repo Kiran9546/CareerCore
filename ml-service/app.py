@@ -31,9 +31,12 @@ Internal service. Never expose port 5000 publicly.
 
 import json
 import os
+import threading
+import time
 
 import joblib
 import numpy as np
+import pandas as pd
 from dotenv import load_dotenv
 from flask import Flask, jsonify, request
 from flask_cors import CORS
@@ -52,27 +55,62 @@ CORS(app)
 
 model = None
 feature_index = None
+model_error = None
+model_ready = threading.Event()
+
+# How long a career prediction waits for a model that is still loading.
+MODEL_WAIT_SECONDS = float(os.getenv("MODEL_WAIT_SECONDS", "25"))
 
 
-def load_artifacts():
-    """Load the model and feature index once at startup, not per request."""
-    global model, feature_index
-
-    if not os.path.exists(MODEL_PATH):
-        raise FileNotFoundError(
-            f"Model not found at {MODEL_PATH}. Run notebooks/train_model.py first."
-        )
+def load_feature_index():
+    """The feature index is small and needed by every endpoint: load it now."""
+    global feature_index
     if not os.path.exists(INDEX_PATH):
         raise FileNotFoundError(
             f"Feature index not found at {INDEX_PATH}. Run notebooks/train_model.py first."
         )
-
-    model = joblib.load(MODEL_PATH)
     with open(INDEX_PATH) as f:
         feature_index = json.load(f)
 
-    print(f"Model loaded: {len(feature_index['classes'])} classes, "
-          f"{len(feature_index['feature_order'])} features")
+
+def load_model():
+    """
+    Load the Random Forest in the background, after the worker has started.
+
+    The model is 35 MB on disk and takes several seconds to load on a laptop,
+    and longer on a small host (Render's free plan has 0.1 CPU), where it is
+    part of every wake-up. Loading it off the start-up path lets the service
+    answer sooner and keeps a slow load clear of gunicorn's worker timeout:
+    skill-gap analysis does not need the model, and career prediction waits
+    for it briefly.
+    """
+    global model, model_error
+    started = time.time()
+    try:
+        if not os.path.exists(MODEL_PATH):
+            raise FileNotFoundError(
+                f"Model not found at {MODEL_PATH}. Run notebooks/train_model.py first."
+            )
+        loaded = joblib.load(MODEL_PATH)
+        # One request at a time on a small host: no thread pool per prediction.
+        try:
+            loaded.named_steps["clf"].n_jobs = 1
+        except (AttributeError, KeyError):
+            pass
+        model = loaded
+        print(f"Model loaded in {time.time() - started:.1f}s: "
+              f"{len(feature_index['classes'])} classes, "
+              f"{len(feature_index['feature_order'])} features", flush=True)
+    except Exception as e:  # /health and /ml/predict-career say it failed
+        model_error = str(e)
+        print(f"MODEL NOT LOADED: {model_error}", flush=True)
+    finally:
+        model_ready.set()
+
+
+def load_artifacts():
+    load_feature_index()
+    threading.Thread(target=load_model, name="model-loader", daemon=True).start()
 
 
 def build_feature_vector(payload):
@@ -109,17 +147,21 @@ def build_feature_vector(payload):
         else:
             vec.append(numeric.get(col, 0.0))
 
-    return np.array(vec, dtype=float).reshape(1, -1)
+    # Named columns, as the model was fitted with (no warning per request).
+    return pd.DataFrame([vec], columns=order, dtype=float)
 
 
 # ─── Endpoints ───────────────────────────────────────────────
 
 @app.route("/health", methods=["GET"])
 def health():
+    # "ok" as soon as the service can answer: skill-gap works without the
+    # model. modelLoaded says whether career prediction is ready yet.
     return jsonify({
         "status": "ok",
         "service": "careercore-ml",
         "modelLoaded": model is not None,
+        "modelFailed": model_error is not None,
         "classes": feature_index["classes"] if feature_index else [],
     })
 
@@ -133,6 +175,10 @@ def predict_career():
 
     Returns top-3 predictions with confidence (Blueprint 5.5).
     """
+    if not model_ready.wait(MODEL_WAIT_SECONDS) or model is None:
+        # Details (a file path) are in the service log, not in the answer.
+        status = "is still loading, try again in a minute" if model_error is None else "could not be loaded"
+        return jsonify({"error": f"The career model {status}"}), 503
     try:
         payload = request.get_json(force=True)
         X = build_feature_vector(payload)

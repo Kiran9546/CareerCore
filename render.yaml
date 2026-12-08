@@ -86,7 +86,10 @@ services:
     plan: free
     # Installs dependencies, generates the training data and trains the model.
     buildCommand: bash build.sh
-    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --timeout 60 app:app
+    # One worker (the model needs ~240 MB of the free plan's 512 MB). The model
+    # loads in the background after start-up, so the service is healthy at
+    # once; the 120 s timeout covers a slow first prediction on 0.1 CPU.
+    startCommand: gunicorn --bind 0.0.0.0:$PORT --workers 1 --timeout 120 app:app
     healthCheckPath: /health
     envVars:
       # Same version as ml-service/runtime.txt; Render needs it fully qualified.

@@ -119,7 +119,8 @@ export const computePRS = async (student, options = {}) => {
 
   const gapResult = await getSkillGap(studentSkills, requiredSkills, 10);
 
-  // Without the ML service there is no skills score. Reporting a total with
+  // getSkillGap answers with or without the ML service, so this is only for
+  // the analysis itself failing: there is no skills score. Reporting a total with
   // that component silently at 0 would understate the student by up to the
   // full skills weight — and computeAndSavePRS would persist it — so the PRS
   // is reported as not computable instead and the last saved score stands.

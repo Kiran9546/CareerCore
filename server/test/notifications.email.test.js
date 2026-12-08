@@ -40,6 +40,10 @@ const EMAIL_ONLY_ENV = {
   NOTIFY_EMAIL_ENABLED: "true",
   NOTIFY_WHATSAPP_ENABLED: undefined,
   PUBLIC_APP_URL: APP_URL,
+  // Email counts as configured (the provider itself is a mock). These were
+  // silently filled from server/.env before test/env.js blanked them.
+  SMTP_USER: "placement@careercore.example.edu",
+  SMTP_PASS: "not-a-real-password",
   DELIVERY_BACKOFF_BASE_MS: "60000",
   DELIVERY_MAX_ATTEMPTS: "5",
   DELIVERY_CONCURRENCY: "4",

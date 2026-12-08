@@ -18,9 +18,9 @@ import { ROLES } from "../config/constants.js";
  *   RESET_TTL_MS; asking again replaces the previous link.
  * - Setting the new password signs out every session that was signed in
  *   before (User.passwordChangedAt, checked in middleware/auth.js).
- * - In sandbox mode outside production nothing is emailed; the link is
- *   written to the server log for the developer. It is never returned by the
- *   API, which would let anyone reset any account on a test server.
+ * - In sandbox mode nothing is emailed. The link and its token are never
+ *   returned by the API and never written to a log, in any mode: logs carry
+ *   the account id and the outcome only.
  */
 
 export const RESET_TTL_MS = 30 * 60 * 1000;
@@ -84,11 +84,9 @@ const sendLink = async (userId, cfg) => {
       },
       cfg,
     );
-    if (sent.simulated && process.env.NODE_ENV !== "production") {
-      console.log(`[password-reset] sandbox: link for user ${user._id} (not emailed): ${url}`);
-    }
+    console.log(`[password-reset] user ${user._id}: link ${sent.simulated ? "simulated (sandbox, nothing sent)" : "sent"}`);
   } catch (err) {
-    console.error(`[password-reset] email for user ${user._id} failed: ${err.code || "error"} ${redact(err.message || "")}`);
+    console.error(`[password-reset] user ${user._id}: email failed (${err.code || "error"}) ${redact(err.message || "")}; link withdrawn`);
     await User.updateOne(
       { _id: user._id },
       previous ? { $set: { passwordReset: previous } } : { $unset: { passwordReset: "" } },

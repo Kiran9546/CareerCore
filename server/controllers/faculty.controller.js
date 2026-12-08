@@ -184,17 +184,19 @@ export const getTopSkillGaps = async (req, res, next) => {
       const result = await getSkillGap(
         st.skills.map((s) => ({ name: s.name, proficiency: s.proficiency })),
         path.requiredSkills.map((s) => ({ name: s.name, weight: s.weight })),
-        5
+        5,
+        // Up to 200 students: the API's own calculation (the same result)
+        // takes milliseconds; a request each to the ML service, most of a minute.
+        { local: true }
       );
 
-      // One failure means the ML service is down. Stop rather than wait out a
-      // timeout per student, and say so instead of reporting "no gaps".
+      // The analysis itself failed: say so instead of reporting "no gaps".
       if (!result.available) {
         return res.json({
           gaps: [],
           studentsAnalysed: 0,
           available: false,
-          message: "Skill-gap analysis is unavailable right now: the ML service is not responding.",
+          message: "Skill-gap analysis is unavailable right now. Please try again later.",
         });
       }
 

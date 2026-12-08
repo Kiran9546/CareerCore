@@ -60,7 +60,7 @@ test("student profile, academic validation and role isolation", async () => {
   }
 });
 
-test("PRS is not computed — and not saved — while skill analysis is unavailable", async () => {
+test("with the ML service unreachable, the PRS is still computed and saved, without a wait", async () => {
   const path = await CareerPath.create({
     name: "Full Stack Developer",
     code: "FSD",
@@ -72,16 +72,28 @@ test("PRS is not computed — and not saved — while skill analysis is unavaila
   const t0 = Date.now();
   const dash = await api(token).get("/student/dashboard");
   assert.equal(dash.status, 200);
-  assert.equal(dash.body.prs.computable, false);
-  assert.match(dash.body.prs.message, /Skill analysis is unavailable/);
-  assert.ok(Date.now() - t0 < 5000, "fails fast");
+  assert.ok(Date.now() - t0 < 5000, "no wait for the ML service");
+  const { prs } = dash.body;
+  assert.equal(prs.computable, true);
+  // No skills yet, as for a new student: a true 0, with the gap listed.
+  assert.equal(prs.breakdown.skills, 0);
+  assert.equal(prs.skillAnalysis.available, true);
+  assert.deepEqual(prs.skillAnalysis.gaps.map((g) => [g.skill, g.targetLevel]), [["React", 5]]);
 
   const fresh = await Student.findById(student._id);
-  assert.equal(fresh.currentPRS, 64, "last good score kept");
-  assert.equal(fresh.prsHistory.length, 0, "no deflated snapshot recorded");
+  assert.equal(fresh.currentPRS, prs.total);
+  assert.equal(fresh.prsHistory.length, 1);
 
-  const rec = await api(token).get("/student/recommendations");
-  assert.equal(rec.status, 503);
+  // With the skill at the required level, the skills part is full marks.
+  await Student.updateOne(
+    { _id: student._id },
+    { $set: { skills: [{ skillId: new mongoose.Types.ObjectId(), name: "React", proficiency: 5 }] } },
+  );
+  const after = (await api(token).get("/student/dashboard")).body.prs;
+  assert.equal(after.breakdown.skills, 100);
+  assert.ok(after.total > prs.total);
+
+  assert.equal((await api(token).get("/student/recommendations")).status, 200);
 });
 
 test("retired areas are gone: job postings, missed-drives report, old overview, recruiters", async () => {
@@ -137,9 +149,10 @@ test("admin and faculty areas are reachable only by their roles and scoped", asy
   const t0 = Date.now();
   const gaps = await F.get("/faculty/skill-gaps");
   assert.equal(gaps.status, 200);
-  // Unavailable analysis must not read as "no student has any gap".
-  assert.equal(gaps.body.available, false);
-  assert.ok(Date.now() - t0 < 5000, "skill-gap analytics fail fast without the ML service");
+  // Real results with the ML service unreachable, not "unavailable" or "no gaps".
+  assert.equal(gaps.body.available, true);
+  assert.ok(gaps.body.studentsAnalysed > 0 && gaps.body.gaps.length > 0, JSON.stringify(gaps.body));
+  assert.ok(Date.now() - t0 < 5000, "skill-gap analytics do not wait for the ML service");
   assert.equal((await F.get("/placement/statistics")).status, 403);
 });
 

@@ -41,6 +41,10 @@ PROJECT DESIGN DECISIONS (not from published research):
 
 VALIDATION STATUS: the similarity computation is mathematically standard.
 The gap ranking has not been validated against expert human judgement.
+
+KEEP IN STEP: server/services/skillGap.js is the same calculation as
+analyze_gap(), used by the API while this service is asleep. Change both
+together, and regenerate server/test/fixtures/skillGapParity.json.
 ─────────────────────────────────────────────────────────────────────────
 """
 
