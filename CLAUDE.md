@@ -12,7 +12,7 @@ A college placement-cell system: placement drives end to end (company → drive 
 | `server/` | Node ESM, Express 4, Mongoose 8 | 4000 |
 | `ml-service/` | Python 3.12, Flask, scikit-learn (optional) | 5000 |
 
-`README.md` covers setup, every env variable and the demo accounts; `DEPLOYMENT.md` covers Vercel (client) + Render (`render.yaml`, API and ML). The `docs/*.md` files the README links to (PROJECT_STRUCTURE, placement-workflow, PROJECT_FEATURE_AUDIT, CLEANUP_PLAN) are not in the repo.
+`README.md` covers setup, every env variable and the demo accounts; `DEPLOYMENT.md` covers Vercel (client) + Render (`render.yaml`, API and ML).
 
 ## Rules
 

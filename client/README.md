@@ -16,4 +16,4 @@ Code layout:
 - `src/utils/placement.js`: shared labels, styles and formatters for placement screens.
 - `src/api/axios.js`: the API client, which attaches the JWT and redirects to login on 401.
 
-See [docs/PROJECT_STRUCTURE.md](../docs/PROJECT_STRUCTURE.md) for the full architecture.
+See [CLAUDE.md](../CLAUDE.md#architecture) for the full architecture.
