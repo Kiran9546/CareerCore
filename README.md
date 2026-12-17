@@ -12,7 +12,7 @@ A placement-management system for a college placement cell. It covers:
 | API | `server/` | Node.js, Express, MongoDB (Mongoose) | 4000 |
 | ML service (optional) | `ml-service/` | Python, Flask, scikit-learn | 5000 |
 
-The architecture is described in [docs/PROJECT_STRUCTURE.md](docs/PROJECT_STRUCTURE.md), the recruitment workflow in [docs/placement-workflow.md](docs/placement-workflow.md), and the current state of every feature in [docs/PROJECT_FEATURE_AUDIT.md](docs/PROJECT_FEATURE_AUDIT.md).
+The architecture and the recruitment data model are described in [CLAUDE.md](CLAUDE.md#architecture).
 
 ## Prerequisites
 
@@ -197,7 +197,7 @@ The server suite covers the recruitment workflow end to end (including a 500-stu
 
 ## Known limitations
 
-- **Officer and faculty self-registration has no approval step.** See `docs/CLEANUP_PLAN.md` (H1). Decide on this before production use.
+- **Officer and faculty self-registration has no approval step.** See the note above `SELF_REGISTERABLE_ROLES` in `server/controllers/auth.controller.js`. Decide on this before production use.
 - **Students can edit their own CGPA and backlogs** on their profile, and drive eligibility reads them (H2).
 - **Logout only clears the token in the browser.** A token remains valid until it expires.
 - **ML features without a UI:** career prediction and a few other ML-backed endpoints exist in the API but no page uses them (H4).
