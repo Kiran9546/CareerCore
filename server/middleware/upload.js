@@ -13,7 +13,8 @@ const MAX_BYTES = 2 * 1024 * 1024;
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, UPLOAD_DIR),
   filename: (req, file, cb) => {
-    const ext = path.extname(file.originalname).toLowerCase() || ".jpg";
+    // From the checked mimetype, never the client's filename: "x.html" sent as image/png must not be served as a page.
+    const ext = file.mimetype === "image/png" ? ".png" : ".jpg";
     cb(null, `${req.user._id}${ext}`);
   },
 });

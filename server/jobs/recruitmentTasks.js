@@ -12,6 +12,7 @@ import {
 } from "../config/constants.js";
 import { audit } from "../services/auditService.js";
 import { notifyOnceMany } from "../services/notificationService.js";
+import { deliveryConfig } from "../config/notifications.js";
 
 /**
  * Time-driven steps of the recruitment workflow. Each is idempotent — run it
@@ -74,7 +75,7 @@ export const remindRegistrationDeadlines = async (now = new Date()) => {
         userId: c.userId,
         type: "drive_opportunity",
         title: `Registration closes soon: ${drive.companyName}`,
-        body: `Registration for ${drive.role} at ${drive.companyName} closes on ${new Date(drive.registrationDeadline).toLocaleString("en-IN")}. You are eligible and have not registered.`,
+        body: `Registration for ${drive.role} at ${drive.companyName} closes on ${new Date(drive.registrationDeadline).toLocaleString("en-IN", { timeZone: deliveryConfig().timeZone })}. You are eligible and have not registered.`,
         link: `/student/drives/${drive._id}`,
         metadata: { driveId: drive._id, kind: "deadline" },
       })),

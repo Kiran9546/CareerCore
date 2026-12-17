@@ -1,5 +1,6 @@
 import cron from "node-cron";
 import { runExclusive } from "./jobLock.js";
+import { deliveryConfig } from "../config/notifications.js";
 import Student from "../models/Student.js";
 import Notification from "../models/Notification.js";
 import { notify } from "../services/notificationService.js";
@@ -104,7 +105,7 @@ const schedule = (expression, name, leaseMs, fn) => {
       } catch (err) {
         console.error(`[cron] ${name} failed: ${err.message}`);
       }
-    })
+    }, { timezone: deliveryConfig().timeZone })
   );
 };
 
